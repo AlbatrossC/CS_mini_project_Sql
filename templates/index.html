@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Student Result Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="app-header">
+    <div class="header-logo">
+      <span class="logo-icon">🎓</span> Govt. Institute of Technology
+    </div>
+  </header>
+
+  <main>
+    <!-- SECTION 1: HERO FORM -->
+    <section class="hero-section">
+      <div class="hero-content">
+        <div class="form-card">
+          <form id="mainForm" action="/get_result" method="POST">
+            <h2 class="form-title">Student Result Portal</h2>
+            <p class="form-sub">Enter your details to view your academic scorecard.</p>
+            
+            <div class="field-group">
+              <label>Roll Number</label>
+              <input type="text" name="roll_no" id="rollNo" placeholder="e.g. 101" required />
+            </div>
+            
+            <div class="field-group">
+              <label>Mother's Name</label>
+              <input type="text" name="mother_name" id="motherName" placeholder="e.g. Sunita" required />
+            </div>
+
+            <!-- Replace Toggle with Clear Radio Buttons -->
+            <div class="field-group mode-selector">
+              <label>Database Mode</label>
+              <div class="radio-group">
+                <label class="radio-label">
+                  <input type="radio" name="injection_mode" value="off" checked> 
+                  <strong>Secure Mode</strong> (Parameterized)
+                </label>
+                <label class="radio-label vuln-mode">
+                  <input type="radio" name="injection_mode" value="on"> 
+                  <strong>Vulnerable Mode</strong> (Raw Query)
+                </label>
+              </div>
+            </div>
+
+            <div class="quick-fills">
+              <button type="button" class="btn-quick" onclick="fillForm('101', 'Sunita')">Amit</button>
+              <button type="button" class="btn-quick" onclick="fillForm('102', 'Kavita')">Neha</button>
+              <button type="button" class="btn-quick" onclick="fillForm('103', 'Meena')">Rahul</button>
+            </div>
+            
+            <button type="submit" class="btn-submit">
+              View Result
+            </button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: LAB EXPLANATION -->
+    <section class="lab-section">
+      <div class="container">
+        <div class="section-header">
+          <h2>SQL Injection Lab</h2>
+          <p>Understand how attackers manipulate raw SQL queries to bypass authentication. Make sure to select <b>Vulnerable Mode</b> when testing these.</p>
+        </div>
+
+        <div class="attack-grid">
+          
+          <!-- Attack 1 -->
+          <div class="attack-card">
+            <h3>1. Classic By-Pass</h3>
+            <div class="payload-box">
+              <code>' OR 1=1 --</code>
+            </div>
+            <p class="attack-desc">
+              By injecting <code>' OR 1=1</code>, the attacker creates a universally true condition for the database. The <code>--</code> syntax comments out the remainder of the query.
+              This perfectly overrides the intended "mother's name" authentication check!
+            </p>
+            <div class="effect-tag">Effect: The entire database (all 5 records) is exposed.</div>
+            <form action="/get_result" method="POST">
+              <input type="hidden" name="roll_no" value="101">
+              <input type="hidden" name="mother_name" value="' OR 1=1 --">
+              <input type="hidden" name="injection_mode" value="on">
+              <button type="submit" class="btn-try">Try Payload</button>
+            </form>
+          </div>
+
+          <!-- Attack 2 -->
+          <div class="attack-card">
+            <h3>2. Targeted Extraction</h3>
+             <div class="payload-box">
+              <code>' OR roll_no='102' --</code>
+            </div>
+            <p class="attack-desc">
+              Here, the attacker explicitly injects another valid student's ID into the WHERE clause (e.g., <code>roll_no='102'</code>).
+              This selectively reveals Neha's sensitive grading records without needing her password.
+            </p>
+            <div class="effect-tag">Effect: Exposes a targeted user's record (Neha).</div>
+            <form action="/get_result" method="POST">
+              <input type="hidden" name="roll_no" value="101">
+              <input type="hidden" name="mother_name" value="' OR roll_no='102' --">
+              <input type="hidden" name="injection_mode" value="on">
+              <button type="submit" class="btn-try">Try Payload</button>
+            </form>
+          </div>
+
+          <!-- Attack 3 -->
+          <div class="attack-card">
+            <h3>3. Boolean-Based</h3>
+             <div class="payload-box">
+              <code>' OR 'a'='a</code>
+            </div>
+            <p class="attack-desc">
+               This is extremely similar to the classic bypass, but instead of numerical logic, it utilizes string comparison <code>'a'='a'</code>.
+               Any universally true string or integer comparison will force the underlying database query to evaluate truthy.
+            </p>
+            <div class="effect-tag">Effect: All student records are identically leaked.</div>
+            <form action="/get_result" method="POST">
+              <input type="hidden" name="roll_no" value="101">
+              <input type="hidden" name="mother_name" value="' OR 'a'='a">
+              <input type="hidden" name="injection_mode" value="on">
+              <button type="submit" class="btn-try">Try Payload</button>
+            </form>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: MITIGATION -->
+    <section class="mitigation-section">
+      <div class="container">
+        <div class="section-header">
+          <h2>How to Avoid SQL Injection</h2>
+          <p>Protecting a database from injection is incredibly simply implemented on the backend architecture using <b>Parameterized Queries (Prepared Statements)</b>.</p>
+        </div>
+
+        <div class="content-box">
+          <h3>The Vulnerable Way (Raw Concatenation)</h3>
+          <p>Taking user input and directly patching it into SQL code string is dangerous. An attacker's input fundamentally changes the query logic.</p>
+          <div class="code-block">
+            <code>query = "SELECT * FROM students WHERE roll_no = '" + roll + "' AND mother_name = '" + mother + "'" <br>
+cursor.execute(query)</code>
+          </div>
+
+          <h3 class="margin-top">The Secure Way (Parameterized Queries)</h3>
+          <p>Always utilize placeholders (<code>?</code> or <code>%s</code>). The driver safely sanitizes the user input and natively treats the injection payload purely as string data—rather than executable logic.</p>
+          <div class="code-block secure">
+            <code>query = "SELECT * FROM students WHERE roll_no = ? AND mother_name = ?" <br>
+cursor.execute(query, (roll, mother))</code>
+          </div>
+        </div>
+
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/script.js"></script>
+</body>
+</html>

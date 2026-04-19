@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Result - Student Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="result-page-bg">
+  <header class="app-header">
+    <div class="header-logo">
+      <span class="logo-icon">🎓</span> Govt. Institute of Technology
+    </div>
+    <div class="header-action">
+      <a href="/" class="btn-back">← Back to Portal</a>
+    </div>
+  </header>
+
+  <main class="result-main">
+    <div class="query-debug">
+        <span>SQL Executed:</span>
+        <code>{{ query }}</code>
+    </div>
+
+    {% if results and results|length > 0 %}
+        {% if results[0].error %}
+            <div class="error-box">
+                ❌ Database Error: {{ results[0].error }}
+            </div>
+        {% else %}
+            {% if results|length > 1 %}
+            <div class="injection-alert">
+                <span class="ia-icon">🔓</span>
+                <div>
+                  <strong>SQL Injection Successful! </strong>
+                  <span>{{ results|length }} records exposed — attacker bypassed authentication.</span>
+                </div>
+            </div>
+            {% endif %}
+
+            {% for s in results %}
+            {% set marks = [s.subject1, s.subject2, s.subject3, s.subject4, s.subject5] %}
+            {% set total = s.subject1 + s.subject2 + s.subject3 + s.subject4 + s.subject5 %}
+            {% set avg = (total / 5.0)|round(1) %}
+            
+            <div class="student-card">
+              <div class="sc-header">
+                <div>
+                  <div class="sc-name">{{ s.name }}</div>
+                  <div class="sc-meta">Mother: {{ s.mother_name }}</div>
+                </div>
+                <div class="sc-roll">Roll {{ s.roll_no }}</div>
+              </div>
+              
+              <table class="marks-table">
+                <thead>
+                  <tr>
+                    <th>Subject</th>
+                    <th>Marks</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for mark in marks %}
+                  <tr>
+                    <td>Subject {{ loop.index }}</td>
+                    <td class="{% if mark >= 80 %}good{% elif mark >= 60 %}avg{% else %}poor{% endif %}">
+                        {{ mark }}
+                    </td>
+                    <td>
+                        {% if mark >= 40 %}
+                        <span class="status-pass">PASS</span>
+                        {% else %}
+                        <span class="status-fail">FAIL</span>
+                        {% endif %}
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+              
+              <div class="sc-summary">
+                <div class="sum-item">
+                  <span class="sum-label">Total</span>
+                  <span class="sum-value">{{ total }} / 500</span>
+                </div>
+                <div class="sum-item">
+                  <span class="sum-label">Average</span>
+                  <span class="sum-value">{{ avg }}%</span>
+                </div>
+                <div class="sum-item">
+                  <span class="sum-label">Result</span>
+                  <span class="sum-value {% if avg >= 40 %}grade-O{% else %}grade-F{% endif %}">
+                    {% if avg >= 40 %}PASS{% else %}FAIL{% endif %}
+                  </span>
+                </div>
+              </div>
+            </div>
+            {% endfor %}
+        {% endif %}
+    {% else %}
+        <div class="no-record">
+            <div class="nr-icon">📭</div>
+            <h3>No Record Found</h3>
+            <p>Authentication failed or no student matched the query.</p>
+        </div>
+    {% endif %}
+  </main>
+
+</body>
+</html>
